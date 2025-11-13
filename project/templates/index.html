@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Similarity Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.6s;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 20px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-panel {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: sticky;
+            top: 20px;
+            animation: fadeInLeft 0.6s;
+        }
+
+        .upload-panel h2 {
+            color: #2a3a5e;
+            margin-bottom: 24px;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #2a3a5e;
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        .radio-group label {
+            flex: 1;
+            padding: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .radio-group input[type="radio"] {
+            display: none;
+        }
+
+        .radio-group input[type="radio"]:checked + label {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+
+        .file-upload {
+            position: relative;
+            border: 3px dashed #e5e7eb;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f9fafb;
+        }
+
+        .file-upload:hover {
+            border-color: #667eea;
+            background: #f3f4f6;
+        }
+
+        .file-upload input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-upload-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .file-upload-text {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .image-preview {
+            margin-top: 16px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            display: none;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+        }
+
+        .btn-search {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 24px;
+        }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-search:active {
+            transform: translateY(0);
+        }
+
+        .btn-search:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-panel {
+            animation: fadeInRight 0.6s;
+        }
+
+        .results-container {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            min-height: 400px;
+        }
+
+        .results-header {
+            margin-bottom: 32px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .results-header h2 {
+            color: #2a3a5e;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .results-meta {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #9ca3af;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .query-section {
+            margin-bottom: 40px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 12px;
+        }
+
+        .query-section h3 {
+            color: #2a3a5e;
+            font-size: 18px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .query-image-wrapper {
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .query-image-wrapper img {
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 24px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .result-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .result-rank {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            z-index: 1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .result-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            background: #f3f4f6;
+        }
+
+        .result-info {
+            padding: 16px;
+        }
+
+        .result-name {
+            font-weight: 600;
+            color: #2a3a5e;
+            font-size: 16px;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .result-metrics {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .metric {
+            flex: 1;
+            padding: 8px;
+            background: #f9fafb;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .metric-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 80px 20px;
+            gap: 20px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #6b7280;
+            font-size: 16px;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Image Similarity Search</h1>
+            <p>Find visually similar images using shape and texture analysis</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="upload-panel">
+                <h2>Upload Image</h2>
+                <form id="searchForm" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Search Mode</label>
+                        <div class="radio-group">
+                            <input type="radio" name="mode" value="formes" id="mode-formes" checked>
+                            <label for="mode-formes">📐 Shape</label>
+                            
+                            <input type="radio" name="mode" value="textures" id="mode-textures">
+                            <label for="mode-textures">🎨 Texture</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Select Image</label>
+                        <div class="file-upload">
+                            <input type="file" id="imageInput" name="image" accept="image/*" required>
+                            <div class="file-upload-icon">📁</div>
+                            <div class="file-upload-text">Click to browse or drag & drop</div>
+                        </div>
+                        <div class="image-preview" id="imagePreview">
+                            <img id="previewImg" src="" alt="Preview">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-search" id="searchBtn">
+                        🚀 Search Similar Images
+                    </button>
+                </form>
+            </div>
+
+            <div class="results-panel">
+                <div class="results-container">
+                    <div id="emptyState" class="empty-state">
+                        <div class="empty-state-icon">🖼️</div>
+                        <h3>No Results Yet</h3>
+                        <p>Upload an image to find similar matches</p>
+                    </div>
+
+                    <div id="loadingState" class="loading" style="display: none;">
+                        <div class="spinner"></div>
+                        <div class="loading-text">Analyzing image...</div>
+                    </div>
+
+                    <div id="resultsContent" style="display: none;">
+                        <div class="results-header">
+                            <h2 id="resultsTitle">Search Results</h2>
+                            <div class="results-meta" id="resultsMeta"></div>
+                        </div>
+
+                        <div class="query-section">
+                            <h3>Query Image</h3>
+                            <div class="query-image-wrapper">
+                                <img id="queryImage" src="" alt="Query">
+                            </div>
+                        </div>
+
+                        <div class="results-grid" id="resultsGrid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Image preview
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('previewImg').src = e.target.result;
+                    document.getElementById('imagePreview').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Form submission
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const searchBtn = document.getElementById('searchBtn');
+            
+            // Show loading state
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('resultsContent').style.display = 'none';
+            document.getElementById('loadingState').style.display = 'flex';
+            searchBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+                
+                displayResults(data);
+            } catch (error) {
+                alert('Error: ' + error.message);
+                document.getElementById('emptyState').style.display = 'block';
+            } finally {
+                document.getElementById('loadingState').style.display = 'none';
+                searchBtn.disabled = false;
+            }
+        });
+
+        function displayResults(data) {
+            const resultsContent = document.getElementById('resultsContent');
+            const resultsTitle = document.getElementById('resultsTitle');
+            const resultsMeta = document.getElementById('resultsMeta');
+            const queryImage = document.getElementById('queryImage');
+            const resultsGrid = document.getElementById('resultsGrid');
+            
+            // Update header
+            const modeEmoji = data.mode === 'formes' ? '📐' : '🎨';
+            const modeText = data.mode === 'formes' ? 'Shape-Based' : 'Texture-Based';
+            resultsTitle.textContent = `${modeEmoji} ${modeText} Results`;
+            resultsMeta.textContent = `Using ${data.metric} distance metric • ${data.results.length} matches found`;
+            
+            // Query image
+            queryImage.src = data.query_image;
+            
+            // Results grid
+            resultsGrid.innerHTML = '';
+            data.results.forEach((result, index) => {
+                const similarity = (1 / (1 + result.dist) * 100).toFixed(1);
+                
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.innerHTML = `
+                    <div class="result-rank">#${index + 1}</div>
+                    <img src="${result.img_url}" alt="${result.fname}" loading="lazy">
+                    <div class="result-info">
+                        <div class="result-name">${result.fname}</div>
+                        <div class="result-metrics">
+                            <div class="metric">
+                                <div class="metric-label">Distance</div>
+                                <div class="metric-value">${result.dist.toFixed(3)}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Match</div>
+                                <div class="metric-value">${similarity}%</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                resultsGrid.appendChild(card);
+            });
+            
+            resultsContent.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
